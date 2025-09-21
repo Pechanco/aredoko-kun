@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>店舗テスト</title>
+</head>
+<body>
+    <h1>店舗設定テスト</h1>
+    <div id="info"></div>
+    
+    <script>
+        const CONFIG = {
+            DEFAULT_STORE: 'konan1',
+            STORE_MAP: {
+                konan1: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcddAImnvrfKsZSlJuvkSzAzompz9g9MeLvHNlRXgTxFa6a34ilfIPJ7MFC7Zluf_OuGV8tkecAuHa/pub?output=csv',
+                konan2: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSpWlgp8uONQFaH707y-TmQuWuHX_wWY2g_9Lw4ngpaczwRK7BIbOURyO9N3_ZAcByM7Jbv2CXx6YdE/pub?output=csv'
+            },
+            STORE_NAMES: {
+                konan1: 'コーナン1',
+                konan2: 'コーナン2'
+            }
+        };
+        
+        function getStoreIdFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const storeId = urlParams.get('store');
+            console.log('URL params:', urlParams.toString());
+            console.log('Store ID from URL:', storeId);
+            const finalStoreId = (storeId && CONFIG.STORE_MAP[storeId]) ? storeId : CONFIG.DEFAULT_STORE;
+            console.log('Final Store ID:', finalStoreId);
+            return finalStoreId;
+        }
+        
+        const currentStore = getStoreIdFromUrl();
+        const storeName = CONFIG.STORE_NAMES[currentStore] || currentStore;
+        const storeUrl = CONFIG.STORE_MAP[currentStore];
+        
+        document.getElementById('info').innerHTML = `
+            <h2>現在の店舗: ${storeName} (${currentStore})</h2>
+            <p>URL: ${window.location.href}</p>
+            <p>スプレッドシートURL: ${storeUrl}</p>
+            <p>利用可能な店舗:</p>
+            <ul>
+                <li><a href="?store=konan1">コーナン1</a></li>
+                <li><a href="?store=konan2">コーナン2</a></li>
+            </ul>
+        `;
+    </script>
+</body>
+</html>

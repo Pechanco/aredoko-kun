@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>あれどこ君</title>
+    <style>
+        /* =============================================
+         * Modern Design System - Clean Architecture
+         * ============================================= */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            /* Color Palette */
+            --primary: #7ED321;
+            --primary-dark: #5DA015;
+            --primary-light: #E8F8D8;
+            --secondary: #9B9B9B;
+            --success: #7ED321;
+            --warning: #F5A623;
+            --danger: #D0021B;
+            --danger-hover: #B3001A;
+            
+            /* Neutral Colors */
+            --bg-primary: #FDFDFD;
+            --bg-surface: #FFFFFF;
+            --bg-surface-hover: #F8F9FA;
+            --border-light: #F0F0F0;
+            --border-default: #E8E8E8;
+            --text-primary: #2C2C2C;
+            --text-secondary: #6C6C6C;
+            --text-muted: #9B9B9B;
+            
+            /* Spacing System */
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-5: 20px;
+            --space-6: 24px;
+            --space-8: 32px;
+            --space-12: 48px;
+            
+            /* Border Radius */
+            --radius-sm: 6px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --radius-full: 9999px;
+            
+            /* Shadows */
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+            --shadow-primary: 0 4px 16px rgba(126,211,33,0.2);
+            
+            /* Typography */
+            --font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+            --text-xs: 12px;
+            --text-sm: 14px;
+            --text-base: 16px;
+            --text-lg: 18px;
+            --text-xl: 20px;
+            --text-2xl: 24px;
+            --text-3xl: 32px;
+            
+            /* Transitions */
+            --transition-fast: all 0.15s ease;
+            --transition-normal: all 0.2s ease;
+            --transition-slow: all 0.3s ease;
+        }
+
+        /* Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: linear-gradient(135deg, #F8FFF4 0%, #FFFFFF 100%);
+            color: var(--text-primary);
+            line-height: 1.5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-weight: 400;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Header Component */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, #9AE65C 50%, var(--primary) 100%);
+            padding: var(--space-8) var(--space-8);
+            flex-shrink: 0;
+            box-shadow: 0 4px 20px rgba(126, 211, 33, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: headerShine 6s ease-in-out infinite;
+        }
+        
+        @keyframes headerShine {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(180deg); }
+        }
+
+        .app-title {
+            font-size: var(--text-3xl);
+            font-weight: 800;
+            color: white;
+            text-align: center;
+            letter-spacing: -0.01em;
+            margin: 0;
+            text-shadow: 
+                0 2px 4px rgba(0,0,0,0.2),
+                0 4px 8px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-2);
+        }
+        
+        .app-title .emoji {
+            font-size: 1.2em;
+            animation: bounce 2s ease-in-out infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-5px); }
+            60% { transform: translateY(-3px); }
+        }
+
+        /* Main Layout */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding: 0 var(--space-8);
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Chat Interface */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-8);
+            scroll-behavior: smooth;
+        }
+
+        .chat-history::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-history::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-history::-webkit-scrollbar-thumb {
+            background: var(--border-default);
+            border-radius: var(--radius-full);
+        }
+
+        .chat-history::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Message Components */
+        .message {
+            margin-bottom: var(--space-6);
+            display: flex;
+            align-items: flex-start;
+            gap: var(--space-4);
+            animation: messageSlideIn 0.3s ease-out;
+        }
+
+        @keyframes messageSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message--user {
+            flex-direction: row-reverse;
+        }
+        
+        .message--guide {
+            justify-content: center;
+        }
+
+        .message__bubble {
+            max-width: 75%;
+            padding: var(--space-4) var(--space-5);
+            border-radius: var(--radius-lg);
+            word-wrap: break-word;
+            font-size: var(--text-base);
+            line-height: 1.625;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(10px);
+            position: relative;
+        }
+
+        .message--user .message__bubble {
+            background: linear-gradient(135deg, #A8E355 0%, #8FD642 100%);
+            color: white;
+            box-shadow: var(--shadow-primary);
+            border-bottom-right-radius: var(--space-2);
+        }
+
+        .message--bot .message__bubble {
+            background: rgba(255, 255, 255, 0.95);
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+            border-bottom-left-radius: var(--space-2);
+        }
+
+        .message--guide .message__bubble {
+            background: linear-gradient(135deg, var(--primary-light) 0%, rgba(248, 255, 244, 0.95) 100%);
+            color: var(--primary-dark);
+            border: 1px solid var(--primary);
+            max-width: 90%;
+            border-radius: var(--radius-lg);
+            font-weight: 500;
+        }
+
+        /* Input Components */
+        .input-area {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-light);
+            padding: var(--space-8);
+            flex-shrink: 0;
+            box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+        }
+
+        .input-container {
+            display: flex;
+            gap: var(--space-4);
+            align-items: flex-end;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .input-text {
+            flex: 1;
+            border: 2px solid var(--border-default);
+            border-radius: var(--radius-full);
+            padding: var(--space-4) var(--space-5);
+            font-size: var(--text-base);
+            font-family: var(--font-family);
+            resize: none;
+            outline: none;
+            background: var(--bg-surface);
+            min-height: 48px;
+            max-height: 120px;
+            transition: var(--transition-normal);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        .input-text::-webkit-scrollbar {
+            display: none;
+        }
+
+        .input-text:focus {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-primary);
+            transform: translateY(-1px);
+        }
+
+        .input-text::placeholder {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* Button Components */
+        .btn {
+            padding: var(--space-4) var(--space-5);
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: var(--text-sm);
+            font-weight: 500;
+            font-family: var(--font-family);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-2);
+            transition: var(--transition-normal);
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+            min-height: 48px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: var(--transition-fast);
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn--primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: var(--shadow-primary);
+        }
+
+        .btn--primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(126,211,33,0.3);
+        }
+
+        .btn--secondary {
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-default);
+        }
+
+        .btn--secondary:hover {
+            background: var(--bg-surface-hover);
+            transform: translateY(-1px);
+        }
+
+        /* Admin Toggle */
+        .admin-toggle {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            color: var(--text-secondary);
+            border: 2px solid var(--border-light);
+            border-radius: var(--radius-full);
+            width: 48px;
+            height: 48px;
+            font-size: 18px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-normal);
+            box-shadow: var(--shadow-md);
+            position: absolute;
+            right: var(--space-8);
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .admin-toggle:hover {
+            background: var(--bg-surface);
+            color: var(--primary);
+            border-color: var(--primary);
+            transform: translateY(-50%) translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
+
+        .admin-toggle--authenticated {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: var(--shadow-primary);
+        }
+        
+        .admin-toggle--authenticated:hover {
+            transform: translateY(-50%) translateY(-2px) scale(1.05);
+            box-shadow: 0 12px 28px rgba(126,211,33,0.4);
+        }
+
+        /* Footer */
+        .footer-notice {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-light);
+            padding: var(--space-4) var(--space-8);
+            font-size: var(--text-sm);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-6);
+            flex-shrink: 0;
+            position: relative;
+            box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .footer-notice span {
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        /* Auth Modal */
+        .auth-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+        }
+
+        .auth-content {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: var(--space-8);
+            width: 90%;
+            max-width: 400px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+
+        .auth-header h3 {
+            font-size: var(--text-xl);
+            font-weight: 600;
+            margin-bottom: var(--space-2);
+            text-align: center;
+            color: var(--text-primary);
+        }
+
+        .auth-header p {
+            color: var(--text-secondary);
+            text-align: center;
+            margin-bottom: var(--space-6);
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: var(--space-4);
+            border: 2px solid var(--border-default);
+            border-radius: var(--radius-md);
+            font-size: var(--text-base);
+            text-align: center;
+            transition: var(--transition-normal);
+            margin-bottom: var(--space-4);
+        }
+
+        .auth-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: var(--shadow-primary);
+        }
+
+        .auth-actions {
+            display: flex;
+            gap: var(--space-3);
+            justify-content: center;
+        }
+
+        .auth-error {
+            color: var(--danger);
+            font-size: var(--text-sm);
+            text-align: center;
+            margin-top: var(--space-3);
+            display: none;
+        }
+
+        .auth-error--show {
+            display: block;
+        }
+
+        /* Admin Panel */
+        .admin-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-primary);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+        }
+
+        .admin-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: var(--space-6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-4);
+        }
+
+        .admin-header h2 {
+            font-size: var(--text-xl);
+            font-weight: 600;
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: var(--space-3);
+            flex-wrap: wrap;
+        }
+
+        .logout-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: var(--space-2) var(--space-3);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: var(--text-sm);
+            transition: var(--transition-normal);
+        }
+
+        .logout-btn:hover {
+            background: var(--danger-hover);
+        }
+
+        .admin-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-6);
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            top: var(--space-6);
+            right: var(--space-6);
+            padding: var(--space-4) var(--space-5);
+            border-radius: var(--radius-md);
+            color: white;
+            font-weight: 500;
+            z-index: 4000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        }
+
+        .toast--success {
+            background: var(--success);
+        }
+
+        .toast--error {
+            background: var(--danger);
+        }
+
+        .toast--show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 0 var(--space-4);
+            }
+            
+            .input-area {
+                padding: var(--space-4);
+            }
+            
+            .admin-header {
+                flex-direction: column;
+                gap: var(--space-4);
+                align-items: flex-start;
+            }
+            
+            .auth-content {
+                width: 95%;
+                margin: var(--space-3);
+                padding: var(--space-6);
+            }
+            
+            .footer-notice {
+                padding: var(--space-3) var(--space-4);
+            }
+            
+            .admin-toggle {
+                right: var(--space-4);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <h1 class="app-title">
+            <span class="emoji">🤖</span>
+            あれどこ君
+        </h1>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="chat-container">
+            <div class="chat-history" id="chatHistory">
+                <!-- Messages will be added here dynamically -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Input Area -->
+    <section class="input-area" id="inputArea">
+        <div class="input-container">
+            <textarea
+                class="input-text"
+                id="inputText"
+                placeholder="商品名や用途を入力してください"
+                rows="1"
+                maxlength="60"
+            ></textarea>
+            <button class="btn btn--primary" id="sendBtn" type="button">
+                🔍 検索
+            </button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer-notice">
+        <span>※このアプリは品名・用途で売場の場所を案内します。ブランド名や在庫の検索はできません。</span>
+        <button class="admin-toggle" id="adminToggle" title="管理者機能">⚙️</button>
+    </footer>
+
+    <!-- Auth Modal -->
+    <div class="auth-modal hidden" id="authModal">
+        <div class="auth-content">
+            <div class="auth-header">
+                <h3>🔐 管理者認証</h3>
+                <p>管理者パスワードを入力してください</p>
+            </div>
+            <form id="authForm">
+                <input
+                    type="text"
+                    id="authPassword"
+                    class="auth-input"
+                    placeholder="パスワードを入力"
+                    maxlength="20"
+                    required
+                >
+                <div class="auth-error" id="authError">
+                    パスワードが正しくありません
+                </div>
+                <div class="auth-actions">
+                    <button type="button" class="btn btn--secondary" id="authCancelBtn">キャンセル</button>
+                    <button type="submit" class="btn btn--primary" id="authSubmitBtn">ログイン</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-header">
+            <div>
+                <h2>🛠️ 管理者パネル</h2>
+                <div class="admin-user" id="adminUser">管理者</div>
+            </div>
+            <div class="admin-actions">
+                <button class="btn btn--primary" id="addNewBtn">➕ 新規追加</button>
+                <button class="btn btn--primary" id="importBtn">📄 CSV読み込み</button>
+                <button class="btn btn--primary" id="exportBtn">💾 CSV出力</button>
+                <button class="btn btn--secondary" id="resetBtn">🔄 データリセット</button>
+                <button class="logout-btn" id="logoutBtn">ログアウト</button>
+            </div>
+        </div>
+        <div class="admin-content">
+            <div id="itemsList">
+                <!-- Items list will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        'use strict';
+
+        /* =============================================
+         * Configuration & Constants
+         * ============================================= */
+        const CONFIG = {
+            APP_NAME: 'あれどこ君',
+            DEFAULT_STORE: 'storeA',
+            MAX_INPUT_LENGTH: 60,
+            MAX_EXAMPLES: 3,
+            TOAST_DURATION: 3000,
+            
+            // 管理者認証設定
+            ADMIN_PASSWORD: 'admin123', // 管理者パスワード
+            AUTH_SESSION_DURATION: 30 * 60 * 1000, // 30分
+            
+            STORE_MAP: {
+                storeA: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcddAImnvrfKsZSlJuvkSzAzompz9g9MeLvHNlRXgTxFa6a34ilfIPJ7MFC7Zluf_OuGV8tkecAuHa/pub?output=csv',
+                storeB: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSample2/pub?output=csv'
+            },
+            
+            DEMO_DATA: [
+                { category: "六角レンチ", synonyms: ["アーレンキー","ヘックスキー","六角棒スパナ"], shelf: 58, zone: "左奥", hint: "入口から直進、照明手前で左折。左奥です。", public: true },
+                { category: "ハンマー", synonyms: ["かなづち","金槌"], shelf: 57, zone: "左奥", hint: "工具通路の中ほどです。", public: true },
+                { category: "軍手", synonyms: ["作業手袋","手袋"], shelf: 12, zone: "中央左", hint: "作業用品エリアの左寄りです。", public: true },
+                { category: "ねじ緩み止め", synonyms: ["ゆるみ止め","緩み止め","ロックタイト","スレッドロッカー"], shelf: 59, zone: "左奥", hint: "工具売場の奥側です。", public: true },
+                { category: "紙おむつ（パンツ）", synonyms: ["おむつ","オムツ","パンツ","マミーポコ","紙おむツ"], shelf: 91, zone: "右手前", hint: "日用品エリア入口付近です。", public: true }
+            ]
+        };
+
+        /* =============================================
+         * Utility Classes
+         * ============================================= */
+        class TextUtils {
+            static normalize(input) {
+                if (!input || typeof input !== 'string') return '';
+                
+                return input
+                    .trim()
+                    .substring(0, CONFIG.MAX_INPUT_LENGTH)
+                    .normalize('NFKC')
+                    .replace(/[！-～]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+                    .replace(/[^\w\s\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/g, '')
+                    .replace(/\s+/g, '')
+                    .toLowerCase()
+                    .replace(/[ひ-ゖ]/g, char => String.fromCharCode(char.charCodeAt(0) + 0x60));
+            }
+
+            static escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        class DateUtils {
+            static formatDateTime(date) {
+                if (!date) return '未設定';
+                const now = new Date();
+                const target = new Date(date);
+                const diff = now - target;
+                const minutes = Math.floor(diff / 60000);
+                
+                if (minutes < 1) return 'たった今';
+                if (minutes < 60) return `${minutes}分前`;
+                if (minutes < 1440) return `${Math.floor(minutes / 60)}時間前`;
+                
+                return target.toLocaleDateString('ja-JP', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+        }
+
+        class DataValidator {
+            static validateAndTransform(rawData, isJson = false) {
+                try {
+                    let items = [];
+                    
+                    if (isJson) {
+                        items = Array.isArray(rawData) ? rawData : [rawData];
+                    } else {
+                        // CSV parsing logic
+                        const lines = rawData.split('\n').filter(line => line.trim());
+                        const headers = lines[0]?.split(',').map(h => h.trim()) || [];
+                        
+                        items = lines.slice(1).map(line => {
+                            const values = line.split(',').map(v => v.trim());
+                            const item = {};
+                            headers.forEach((header, index) => {
+                                item[header] = values[index] || '';
+                            });
+                            return item;
+                        });
+                    }
+
+                    return items
+                        .filter(item => item.category && item.category.trim())
+                        .map(item => ({
+                            category: String(item.category || '').trim(),
+                            synonyms: this._parseSynonyms(item.synonyms || item.alias || ''),
+                            shelf: parseInt(item.shelf || item.location || 0) || 0,
+                            zone: String(item.zone || item.area || '').trim(),
+                            hint: String(item.hint || item.description || '').trim(),
+                            public: this._toBool(item.public !== undefined ? item.public : true)
+                        }));
+                } catch (error) {
+                    console.error('Data validation failed:', error);
+                    return [];
+                }
+            }
+
+            static _parseSynonyms(synonymsStr) {
+                if (!synonymsStr) return [];
+                return String(synonymsStr)
+                    .split(/[,，、]/)
+                    .map(s => s.trim())
+                    .filter(s => s.length > 0);
+            }
+
+            static _toBool(value) {
+                if (typeof value === 'boolean') return value;
+                if (typeof value === 'number') return value !== 0;
+                if (typeof value === 'string') {
+                    const normalized = value.toLowerCase().trim();
+                    return ['true', '1', 'yes', 'y', 'on'].includes(normalized);
+                }
+                return false;
+            }
+        }
+
+        /* =============================================
+         * Core Business Logic Classes  
+         * ============================================= */
+        class AuthManager {
+            constructor() {
+                this.isAuthenticated = false;
+                this.sessionStart = null;
+                this._loadAuthState();
+            }
+
+            _loadAuthState() {
+                try {
+                    const authData = localStorage.getItem('admin_auth');
+                    if (authData) {
+                        const { sessionStart } = JSON.parse(authData);
+                        const sessionAge = Date.now() - sessionStart;
+                        
+                        if (sessionAge < CONFIG.AUTH_SESSION_DURATION) {
+                            this.isAuthenticated = true;
+                            this.sessionStart = sessionStart;
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Auth state load failed:', e);
+                }
+                
+                this.logout();
+            }
+
+            _saveAuthState() {
+                try {
+                    if (this.isAuthenticated) {
+                        localStorage.setItem('admin_auth', JSON.stringify({
+                            sessionStart: this.sessionStart
+                        }));
+                    } else {
+                        localStorage.removeItem('admin_auth');
+                    }
+                } catch (e) {
+                    console.warn('Auth state save failed:', e);
+                }
+            }
+
+            authenticate(password) {
+                const trimmedPassword = password.trim();
+                
+                if (trimmedPassword === CONFIG.ADMIN_PASSWORD) {
+                    this.isAuthenticated = true;
+                    this.sessionStart = Date.now();
+                    this._saveAuthState();
+                    return true;
+                }
+                return false;
+            }
+
+            logout() {
+                this.isAuthenticated = false;
+                this.sessionStart = null;
+                this._saveAuthState();
+            }
+
+            isSessionValid() {
+                if (!this.isAuthenticated || !this.sessionStart) return false;
+                
+                const sessionAge = Date.now() - this.sessionStart;
+                if (sessionAge >= CONFIG.AUTH_SESSION_DURATION) {
+                    this.logout();
+                    return false;
+                }
+                return true;
+            }
+
+            getRemainingMinutes() {
+                if (!this.isSessionValid()) return 0;
+                
+                const remaining = CONFIG.AUTH_SESSION_DURATION - (Date.now() - this.sessionStart);
+                return Math.ceil(remaining / 60000);
+            }
+        }
+
+        class DataManager {
+            constructor(storeId = CONFIG.DEFAULT_STORE) {
+                this.storeId = storeId;
+                this.data = [];
+                this.searchIndex = [];
+                this.dataSource = 'demo';
+                this.lastUpdated = null;
+            }
+
+            async loadData() {
+                try {
+                    const adminData = this._loadFromStorage(`adminData_${this.storeId}`);
+                    if (adminData?.length > 0) {
+                        return this._setData(adminData, 'admin', this._loadFromStorage(`adminFetched_${this.storeId}`));
+                    }
+
+                    const onlineData = await this._fetchOnlineData();
+                    if (onlineData?.length > 0) {
+                        this._saveToStorage(`lastData_${this.storeId}`, onlineData);
+                        this._saveToStorage(`lastFetched_${this.storeId}`, new Date().toISOString());
+                        return this._setData(onlineData, 'online', new Date());
+                    }
+
+                    const localData = this._loadFromStorage(`lastData_${this.storeId}`);
+                    if (localData?.length > 0) {
+                        const localTime = this._loadFromStorage(`lastFetched_${this.storeId}`);
+                        return this._setData(localData, 'local', localTime ? new Date(localTime) : null);
+                    }
+
+                    return this._setData(CONFIG.DEMO_DATA, 'demo', null);
+                } catch (error) {
+                    console.error('Data load failed:', error);
+                    return this._setData(CONFIG.DEMO_DATA, 'demo', null);
+                }
+            }
+
+            _setData(data, source, lastUpdated) {
+                this.data = Array.isArray(data) ? data : [];
+                this.dataSource = source;
+                this.lastUpdated = lastUpdated;
+                this._buildSearchIndex();
+                return this.data;
+            }
+
+            _buildSearchIndex() {
+                this.searchIndex = [];
+                
+                this.data.forEach(item => {
+                    const terms = [item.category, ...item.synonyms]
+                        .filter(term => term && term.trim())
+                        .map(term => ({
+                            normalized: TextUtils.normalize(term),
+                            original: term.trim()
+                        }))
+                        .filter(term => term.normalized);
+
+                    terms.forEach(term => {
+                        this.searchIndex.push({
+                            term: term.normalized,
+                            original: term.original,
+                            item: item
+                        });
+                    });
+                });
+            }
+
+            async _fetchOnlineData() {
+                const url = CONFIG.STORE_MAP[this.storeId];
+                if (!url) return null;
+
+                try {
+                    const response = await fetch(url, {
+                        method: 'GET',
+                        mode: 'cors',
+                        headers: {
+                            'Accept': 'text/csv,application/json,text/plain,*/*'
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const contentType = response.headers.get('content-type') || '';
+                    const rawData = await response.text();
+
+                    const isJson = contentType.includes('application/json') || 
+                                 (rawData.trim().startsWith('{') || rawData.trim().startsWith('['));
+                    
+                    const parsedData = isJson ? JSON.parse(rawData) : rawData;
+                    return DataValidator.validateAndTransform(parsedData, isJson);
+                } catch (error) {
+                    console.warn('Online data fetch failed:', error);
+                    return null;
+                }
+            }
+
+            _loadFromStorage(key) {
+                try {
+                    const stored = localStorage.getItem(key);
+                    return stored ? JSON.parse(stored) : null;
+                } catch (error) {
+                    console.warn(`Storage load failed for key ${key}:`, error);
+                    return null;
+                }
+            }
+
+            _saveToStorage(key, data) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(data));
+                } catch (error) {
+                    console.warn(`Storage save failed for key ${key}:`, error);
+                }
+            }
+
+            _removeFromStorage(key) {
+                try {
+                    localStorage.removeItem(key);
+                } catch (error) {
+                    console.warn(`Storage removal failed for key ${key}:`, error);
+                }
+            }
+
+            saveAsAdminData() {
+                this._saveToStorage(`adminData_${this.storeId}`, this.data);
+                this._saveToStorage(`adminFetched_${this.storeId}`, new Date().toISOString());
+                this.dataSource = 'admin';
+                this.lastUpdated = new Date();
+            }
+
+            resetAdminData() {
+                this._removeFromStorage(`adminData_${this.storeId}`);
+                this._removeFromStorage(`adminFetched_${this.storeId}`);
+                return this.loadData();
+            }
+
+            addItem(item) {
+                const validatedItems = DataValidator.validateAndTransform([item], true);
+                if (validatedItems.length > 0) {
+                    this.data.push(validatedItems[0]);
+                    this._buildSearchIndex();
+                    return true;
+                }
+                return false;
+            }
+
+            updateItem(index, item) {
+                if (index >= 0 && index < this.data.length) {
+                    const validatedItems = DataValidator.validateAndTransform([item], true);
+                    if (validatedItems.length > 0) {
+                        this.data[index] = validatedItems[0];
+                        this._buildSearchIndex();
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            removeItem(index) {
+                if (index >= 0 && index < this.data.length) {
+                    this.data.splice(index, 1);
+                    this._buildSearchIndex();
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        class SearchEngine {
+            constructor(dataManager) {
+                this.dataManager = dataManager;
+            }
+
+            search(query) {
+                const normalizedQuery = TextUtils.normalize(query);
+                if (!normalizedQuery) return [];
+
+                const matches = this.dataManager.searchIndex
+                    .filter(({ term }) => {
+                        return term.includes(normalizedQuery) || normalizedQuery.includes(term);
+                    })
+                    .map(({ item }) => item)
+                    .filter(item => item.public)
+                    .filter((item, index, array) => 
+                        array.findIndex(i => i.category === item.category) === index
+                    );
+
+                return matches;
+            }
+
+            generateResponse(query, matches) {
+                if (matches.length === 1) {
+                    return this._singleMatch(matches[0]);
+                }
+                
+                if (matches.length > 1) {
+                    return this._multipleMatches(query, matches);
+                }
+                
+                return this._noMatch();
+            }
+
+            _singleMatch(item) {
+                const location = item.shelf ? `${item.shelf} 番棚` : '詳細な場所';
+                const zone = item.zone ? ` (${item.zone})` : '';
+                const hint = item.hint ? `\n💡 ${item.hint}` : '';
+                
+                return `「${item.category}」は ${location}${zone} です。${hint}`;
+            }
+
+            _multipleMatches(query, matches) {
+                const examples = this._extractExamples(matches, query);
+                const exampleText = examples.length > 0 ? 
+                    `\n\n例: ${examples.join('、')}` : '';
+                
+                return `「${query}」に関連する商品がいくつかあります。より具体的な商品名で検索してください。${exampleText}`;
+            }
+
+            _noMatch() {
+                return 'うまく見つけられませんでした。再度、商品の種類でお試しください！（例：ハンマー、ネジ、洗剤）';
+            }
+
+            _extractExamples(candidates, query) {
+                const normalizedQuery = TextUtils.normalize(query);
+                
+                return candidates
+                    .map(item => ({
+                        item,
+                        score: this._calculateRelevance(item, normalizedQuery)
+                    }))
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, CONFIG.MAX_EXAMPLES)
+                    .map(({ item }) => item.category);
+            }
+
+            _calculateRelevance(item, query) {
+                let score = 0;
+                const itemTerms = [item.category, ...item.synonyms]
+                    .map(term => TextUtils.normalize(term));
+                
+                itemTerms.forEach(term => {
+                    if (term.includes(query)) score += 10;
+                    if (query.includes(term)) score += 5;
+                    if (term.startsWith(query) || query.startsWith(term)) score += 3;
+                });
+                
+                return score;
+            }
+        }
+
+        /* =============================================
+         * UI Management Classes
+         * ============================================= */
+        class UIManager {
+            constructor(authManager) {
+                this.authManager = authManager;
+                this.isAdminOpen = false;
+                this.elements = this._getElements();
+                this._initializeEventListeners();
+                this._updateAdminToggleState();
+            }
+
+            _getElements() {
+                return {
+                    // Main UI
+                    chatHistory: document.getElementById('chatHistory'),
+                    inputText: document.getElementById('inputText'),
+                    sendBtn: document.getElementById('sendBtn'),
+                    toast: document.getElementById('toast'),
+                    inputArea: document.getElementById('inputArea'),
+                    
+                    // Auth UI
+                    authModal: document.getElementById('authModal'),
+                    authForm: document.getElementById('authForm'),
+                    authPassword: document.getElementById('authPassword'),
+                    authError: document.getElementById('authError'),
+                    authSubmitBtn: document.getElementById('authSubmitBtn'),
+                    authCancelBtn: document.getElementById('authCancelBtn'),
+                    
+                    // Admin UI
+                    adminPanel: document.getElementById('adminPanel'),
+                    adminToggle: document.getElementById('adminToggle'),
+                    adminUser: document.getElementById('adminUser'),
+                    logoutBtn: document.getElementById('logoutBtn'),
+                    itemsList: document.getElementById('itemsList'),
+                    addNewBtn: document.getElementById('addNewBtn'),
+                    importBtn: document.getElementById('importBtn'),
+                    exportBtn: document.getElementById('exportBtn'),
+                    resetBtn: document.getElementById('resetBtn')
+                };
+            }
+
+            _initializeEventListeners() {
+                // Input handling
+                this.elements.sendBtn.addEventListener('click', () => this.onSearchRequested());
+                this.elements.inputText.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.onSearchRequested();
+                    }
+                });
+
+                this.elements.inputText.addEventListener('input', (e) => {
+                    this._adjustTextareaHeight(e.target);
+                    this.elements.sendBtn.disabled = !e.target.value.trim();
+                });
+
+                // Auth events
+                this.elements.adminToggle.addEventListener('click', () => this.toggleAdmin());
+                this.elements.authForm.addEventListener('submit', (e) => this.onAuthSubmitted(e));
+                this.elements.authCancelBtn.addEventListener('click', () => this.hideAuthModal());
+                this.elements.logoutBtn.addEventListener('click', () => this.logout());
+
+                // Admin events
+                this.elements.addNewBtn.addEventListener('click', () => this.onAddNewRequested());
+                this.elements.importBtn.addEventListener('click', () => this.onImportRequested());
+                this.elements.exportBtn.addEventListener('click', () => this.onExportRequested());
+                this.elements.resetBtn.addEventListener('click', () => this.onResetRequested());
+            }
+
+            _adjustTextareaHeight(textarea) {
+                textarea.style.height = 'auto';
+                const newHeight = Math.min(textarea.scrollHeight, 120);
+                textarea.style.height = newHeight + 'px';
+            }
+
+            _updateAdminToggleState() {
+                const toggle = this.elements.adminToggle;
+                if (this.authManager.isSessionValid()) {
+                    toggle.classList.add('admin-toggle--authenticated');
+                    toggle.title = '管理者機能 (認証済み)';
+                } else {
+                    toggle.classList.remove('admin-toggle--authenticated');
+                    toggle.title = '管理者機能';
+                }
+            }
+
+            addMessage(message, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message message--${sender}`;
+                
+                const bubbleDiv = document.createElement('div');
+                bubbleDiv.className = 'message__bubble';
+                bubbleDiv.textContent = message;
+                
+                messageDiv.appendChild(bubbleDiv);
+                this.elements.chatHistory.appendChild(messageDiv);
+                this._scrollToBottom();
+            }
+
+            _scrollToBottom() {
+                this.elements.chatHistory.scrollTop = this.elements.chatHistory.scrollHeight;
+            }
+
+            showToast(message, type = 'success') {
+                const toast = this.elements.toast;
+                toast.textContent = message;
+                toast.className = `toast toast--${type} toast--show`;
+                
+                setTimeout(() => {
+                    toast.classList.remove('toast--show');
+                }, CONFIG.TOAST_DURATION);
+            }
+
+            toggleAdmin() {
+                if (!this.authManager.isSessionValid()) {
+                    this.showAuthModal();
+                    return;
+                }
+
+                this.isAdminOpen = !this.isAdminOpen;
+                this.elements.adminPanel.style.display = this.isAdminOpen ? 'flex' : 'none';
+                this.elements.inputArea.style.display = this.isAdminOpen ? 'none' : 'flex';
+                
+                if (this.isAdminOpen) {
+                    this.onAdminPanelOpened();
+                }
+            }
+
+            showAuthModal() {
+                this.elements.authModal.classList.remove('hidden');
+                this.elements.authPassword.value = '';
+                this.elements.authError.classList.remove('auth-error--show');
+                setTimeout(() => this.elements.authPassword.focus(), 100);
+            }
+
+            hideAuthModal() {
+                this.elements.authModal.classList.add('hidden');
+                this.elements.authPassword.value = '';
+            }
+
+            showAuthError() {
+                this.elements.authError.classList.add('auth-error--show');
+                this.elements.authPassword.value = '';
+                setTimeout(() => this.elements.authPassword.focus(), 100);
+            }
+
+            logout() {
+                this.authManager.logout();
+                this._updateAdminToggleState();
+                if (this.isAdminOpen) {
+                    this.isAdminOpen = false;
+                    this.elements.adminPanel.style.display = 'none';
+                    this.elements.inputArea.style.display = 'flex';
+                }
+                this.showToast('ログアウトしました', 'success');
+            }
+
+            _updateAdminUserInfo() {
+                const remaining = this.authManager.getRemainingMinutes();
+                this.elements.adminUser.textContent = `管理者 (残り${remaining}分)`;
+            }
+
+            // Event handlers (to be implemented by main application)
+            onSearchRequested() {
+                // To be implemented by main application
+            }
+
+            onAuthSubmitted(event) {
+                // To be implemented by main application
+            }
+
+            onAdminPanelOpened() {
+                // To be implemented by main application
+            }
+
+            onAddNewRequested() {
+                // To be implemented by main application
+            }
+
+            onImportRequested() {
+                // To be implemented by main application
+            }
+
+            onExportRequested() {
+                // To be implemented by main application
+            }
+
+            onResetRequested() {
+                // To be implemented by main application
+            }
+        }
+
+        /* =============================================
+         * Main Application Class
+         * ============================================= */
+        class StoreFinderApp {
+            constructor() {
+                this.storeId = this._getStoreIdFromUrl();
+                this.authManager = new AuthManager();
+                this.dataManager = new DataManager(this.storeId);
+                this.searchEngine = new SearchEngine(this.dataManager);
+                this.ui = new UIManager(this.authManager);
+                
+                this._bindUIEvents();
+                this._setupAuthTimer();
+            }
+
+            _bindUIEvents() {
+                this.ui.onSearchRequested = () => this.handleSearch();
+                this.ui.onAuthSubmitted = (e) => this.handleAuth(e);
+                this.ui.onAdminPanelOpened = () => this.renderItemsList();
+                this.ui.onAddNewRequested = () => this.ui.showToast('新規追加機能（未実装）', 'warning');
+                this.ui.onImportRequested = () => this.importCSV();
+                this.ui.onExportRequested = () => this.exportCSV();
+                this.ui.onResetRequested = () => this.resetAdminData();
+            }
+
+            async initialize() {
+                try {
+                    await this.dataManager.loadData();
+                    this._addWelcomeMessage();
+                    this.ui.elements.sendBtn.disabled = true;
+                } catch (error) {
+                    console.error('App initialization failed:', error);
+                    this.ui.showToast('初期化に失敗しました', 'error');
+                }
+            }
+
+            _addWelcomeMessage() {
+                this.ui.addMessage(
+                    'こんにちは！商品の場所をお探しですか？\n商品名や用途を入力してください。', 
+                    'bot'
+                );
+            }
+
+            handleSearch() {
+                const query = this.ui.elements.inputText.value.trim();
+                if (!query) return;
+
+                this.ui.addMessage(query, 'user');
+                
+                const matches = this.searchEngine.search(query);
+                const response = this.searchEngine.generateResponse(query, matches);
+                
+                this.ui.addMessage(response, 'bot');
+                
+                // 商品が見つからなかった場合のフォローアップメッセージ
+                if (matches.length === 0) {
+                    setTimeout(() => {
+                        try {
+                            this.ui.addMessage('また、このアプリで見つけられない時は近くのスタッフにお気軽に相談してください！', 'guide');
+                        } catch (error) {
+                            console.error('Error adding guide message:', error);
+                        }
+                    }, 1000);
+                }
+                
+                this.ui.elements.inputText.value = '';
+                this.ui.elements.sendBtn.disabled = true;
+                this._adjustTextareaHeight(this.ui.elements.inputText);
+            }
+
+            handleAuth(event) {
+                event.preventDefault();
+                const password = this.ui.elements.authPassword.value.trim();
+                
+                if (this.authManager.authenticate(password)) {
+                    this.ui.hideAuthModal();
+                    this.ui._updateAdminToggleState();
+                    this.ui.showToast('認証成功しました', 'success');
+                    this.ui.toggleAdmin();
+                } else {
+                    this.ui.showAuthError();
+                }
+            }
+
+            renderItemsList() {
+                if (!this.dataManager.data?.length) {
+                    this.ui.elements.itemsList.innerHTML = '<p>データがありません</p>';
+                    return;
+                }
+
+                const itemsHtml = this.dataManager.data
+                    .map((item, index) => `
+                        <div class="item-row" data-index="${index}">
+                            <span><strong>${TextUtils.escapeHtml(item.category)}</strong></span>
+                            <span>棚: ${item.shelf}</span>
+                            <span>エリア: ${TextUtils.escapeHtml(item.zone)}</span>
+                            <span>公開: ${item.public ? '✅' : '❌'}</span>
+                        </div>
+                    `).join('');
+
+                this.ui.elements.itemsList.innerHTML = itemsHtml;
+                this.ui._updateAdminUserInfo();
+            }
+
+            async importCSV() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.csv';
+                
+                input.onchange = async (e) => {
+                    try {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        
+                        const text = await file.text();
+                        const validatedData = DataValidator.validateAndTransform(text, false);
+                        
+                        if (validatedData.length > 0) {
+                            this.dataManager.data = validatedData;
+                            this.dataManager._buildSearchIndex();
+                            this.dataManager.saveAsAdminData();
+                            this.renderItemsList();
+                            this.ui.showToast(`${validatedData.length}件のデータを読み込みました`, 'success');
+                        } else {
+                            this.ui.showToast('有効なデータが見つかりませんでした', 'error');
+                        }
+                    } catch (error) {
+                        console.error('CSV import failed:', error);
+                        this.ui.showToast('CSV読み込みに失敗しました', 'error');
+                    }
+                };
+                
+                input.click();
+            }
+
+            exportCSV() {
+                try {
+                    const headers = ['category', 'synonyms', 'shelf', 'zone', 'hint', 'public'];
+                    const csvContent = [
+                        headers.join(','),
+                        ...this.dataManager.data.map(item => [
+                            item.category,
+                            item.synonyms.join('、'),
+                            item.shelf,
+                            item.zone,
+                            item.hint,
+                            item.public
+                        ].map(field => `"${String(field).replace(/"/g, '""')}"`).join(','))
+                    ].join('\n');
+
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `store_data_${this.storeId}_${new Date().toISOString().slice(0, 10)}.csv`;
+                    link.click();
+                    
+                    this.ui.showToast('CSVファイルをダウンロードしました', 'success');
+                } catch (error) {
+                    console.error('CSV export failed:', error);
+                    this.ui.showToast('CSV出力に失敗しました', 'error');
+                }
+            }
+
+            async resetAdminData() {
+                if (confirm('管理者データをリセットしますか？この操作は取り消せません。')) {
+                    try {
+                        await this.dataManager.resetAdminData();
+                        this.renderItemsList();
+                        this.ui.showToast('データをリセットしました', 'success');
+                    } catch (error) {
+                        console.error('Data reset failed:', error);
+                        this.ui.showToast('データリセットに失敗しました', 'error');
+                    }
+                }
+            }
+
+            _setupAuthTimer() {
+                setInterval(() => {
+                    if (this.authManager.isAuthenticated && !this.authManager.isSessionValid()) {
+                        this.ui.logout();
+                        this.ui.showToast('セッションが期限切れです', 'error');
+                    } else if (this.ui.isAdminOpen && this.authManager.isAuthenticated) {
+                        this.ui._updateAdminUserInfo();
+                    }
+                }, 60000);
+            }
+
+            _adjustTextareaHeight(textarea) {
+                textarea.style.height = 'auto';
+                const newHeight = Math.min(textarea.scrollHeight, 120);
+                textarea.style.height = newHeight + 'px';
+            }
+
+            _getStoreIdFromUrl() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const storeId = urlParams.get('store');
+                return (storeId && CONFIG.STORE_MAP[storeId]) ? storeId : CONFIG.DEFAULT_STORE;
+            }
+        }
+
+        /* =============================================
+         * Application Initialization
+         * ============================================= */
+        let app;
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                app = new StoreFinderApp();
+                await app.initialize();
+            } catch (error) {
+                console.error('App initialization failed:', error);
+            }
+        });
+    </script>
+</body>
+</html>

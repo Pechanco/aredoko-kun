@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>あれどこ？探偵 テストランナー</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .test-pass {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .test-fail {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .test-summary {
+            background: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .test-output {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            background: #f8f9fa;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 あれどこ？探偵 テスト実行</h1>
+    
+    <div class="test-container">
+        <div class="test-header">テスト実行</div>
+        <button onclick="runAllTests()">🚀 全テスト実行</button>
+        <button onclick="runUnitTests()">⚙️ 単体テスト実行</button>
+        <button onclick="runE2ETests()">🎯 E2Eテスト実行</button>
+        <button onclick="clearResults()">🧹 結果クリア</button>
+    </div>
+
+    <div class="test-container">
+        <div class="test-header">テスト結果</div>
+        <div id="testResults" class="test-output">
+            テスト実行ボタンをクリックしてテストを開始してください。
+        </div>
+    </div>
+
+    <!-- 元のアプリのスクリプトをインポート（テスト対象） -->
+    <script>
+        // ==========================================
+        // 元のアプリから必要な関数をコピー
+        // ==========================================
+        
+        function hiraToKata(str) {
+            return str.replace(/[\u3042-\u3096]/g, function(match) {
+                return String.fromCharCode(match.charCodeAt(0) + 0x60);
+            });
+        }
+
+        function normalizeInput(input) {
+            if (!input) return '';
+            
+            let normalized = input.normalize('NFKC');
+            normalized = normalized.toLowerCase();
+            normalized = hiraToKata(normalized);
+            normalized = normalized.replace(/[^\w\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/g, '');
+            return normalized.slice(0, 60);
+        }
+
+        function toBool(value) {
+            if (typeof value === 'boolean') return value;
+            if (typeof value === 'number') return value !== 0;
+            if (typeof value === 'string') {
+                const lower = value.toLowerCase().trim();
+                return lower === 'true' || lower === 'yes' || lower === '1';
+            }
+            return false;
+        }
+
+        function parseCsv(csvText) {
+            const lines = csvText.split('\n');
+            const result = [];
+            
+            for (let line of lines) {
+                line = line.trim();
+                if (!line) continue;
+                
+                const row = [];
+                let current = '';
+                let inQuotes = false;
+                
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    
+                    if (char === '"') {
+                        if (inQuotes && line[i + 1] === '"') {
+                            current += '"';
+                            i++;
+                        } else {
+                            inQuotes = !inQuotes;
+                        }
+                    } else if (char === ',' && !inQuotes) {
+                        row.push(current);
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                
+                row.push(current);
+                result.push(row);
+            }
+            
+            return result;
+        }
+
+        function validateAndTransformData(rawData, isJson) {
+            const result = [];
+            let skipped = 0;
+            
+            if (isJson) {
+                for (const item of rawData) {
+                    if (!item.category || typeof item.shelf !== 'number') {
+                        skipped++;
+                        continue;
+                    }
+                    
+                    result.push({
+                        category: item.category,
+                        synonyms: Array.isArray(item.synonyms) ? item.synonyms : [],
+                        shelf: item.shelf,
+                        zone: item.zone || '',
+                        hint: item.hint || '',
+                        public: toBool(item.public)
+                    });
+                }
+            } else {
+                if (rawData.length < 2) return [];
+                
+                const headers = rawData[0].map(h => h.toLowerCase().trim());
+                const categoryIndex = headers.indexOf('category');
+                const synonymsIndex = headers.indexOf('synonyms');
+                const shelfIndex = headers.indexOf('shelf');
+                const zoneIndex = headers.indexOf('zone');
+                const hintIndex = headers.indexOf('hint');
+                const publicIndex = headers.indexOf('public');
+                
+                if (categoryIndex === -1 || shelfIndex === -1) return [];
+                
+                for (let i = 1; i < rawData.length; i++) {
+                    const row = rawData[i];
+                    
+                    const category = row[categoryIndex]?.trim();
+                    const shelfStr = row[shelfIndex]?.trim();
+                    
+                    if (!category || !shelfStr) {
+                        skipped++;
+                        continue;
+                    }
+                    
+                    const shelf = parseInt(shelfStr);
+                    if (isNaN(shelf)) {
+                        skipped++;
+                        continue;
+                    }
+                    
+                    const synonymsStr = row[synonymsIndex]?.trim() || '';
+                    const synonyms = synonymsStr ? synonymsStr.split('|').map(s => s.trim()).filter(s => s) : [];
+                    
+                    result.push({
+                        category: category,
+                        synonyms: synonyms,
+                        shelf: shelf,
+                        zone: row[zoneIndex]?.trim() || '',
+                        hint: row[hintIndex]?.trim() || '',
+                        public: toBool(row[publicIndex]?.trim())
+                    });
+                }
+            }
+            
+            return result;
+        }
+
+        function buildIndex(data) {
+            const index = [];
+            
+            for (const item of data) {
+                const tokens = new Set();
+                
+                const normalizedCategory = normalizeInput(item.category);
+                if (normalizedCategory) {
+                    tokens.add(normalizedCategory);
+                }
+                
+                for (const synonym of item.synonyms) {
+                    const normalizedSynonym = normalizeInput(synonym);
+                    if (normalizedSynonym) {
+                        tokens.add(normalizedSynonym);
+                    }
+                }
+                
+                index.push({
+                    item: item,
+                    tokens: Array.from(tokens)
+                });
+            }
+            
+            return index;
+        }
+
+        function searchCategory(query, searchIndex) {
+            const normalizedQuery = normalizeInput(query);
+            if (!normalizedQuery) return [];
+            
+            const matches = [];
+            
+            for (const indexItem of searchIndex) {
+                const { item, tokens } = indexItem;
+                
+                const hasMatch = tokens.some(token => 
+                    token.includes(normalizedQuery) || normalizedQuery.includes(token)
+                );
+                
+                if (hasMatch) {
+                    matches.push(item);
+                }
+            }
+            
+            return matches;
+        }
+
+        function extractExamplesForAmbiguous(candidates, max = 3) {
+            const examples = new Set();
+            
+            for (const candidate of candidates) {
+                if (candidate.category) {
+                    examples.add(candidate.category);
+                }
+                
+                if (candidate.synonyms && candidate.synonyms.length > 0) {
+                    examples.add(candidate.synonyms[0]);
+                }
+                
+                if (examples.size >= max) break;
+            }
+            
+            return Array.from(examples).slice(0, max);
+        }
+
+        function formatTime(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            
+            return `${year}/${month}/${day} ${hours}:${minutes}`;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // テストフレームワーク
+        // ==========================================
+        
+        class TestRunner {
+            constructor() {
+                this.results = [];
+                this.passCount = 0;
+                this.failCount = 0;
+            }
+
+            expect(actual) {
+                return {
+                    toBe: (expected) => {
+                        if (actual === expected) {
+                            this.pass(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                            return true;
+                        } else {
+                            this.fail(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                            return false;
+                        }
+                    },
+                    toEqual: (expected) => {
+                        if (JSON.stringify(actual) === JSON.stringify(expected)) {
+                            this.pass(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                            return true;
+                        } else {
+                            this.fail(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                            return false;
+                        }
+                    },
+                    toHaveLength: (expected) => {
+                        if (actual && actual.length === expected) {
+                            this.pass(`expected length ${expected}, got ${actual.length}`);
+                            return true;
+                        } else {
+                            this.fail(`expected length ${expected}, got ${actual ? actual.length : 'undefined'}`);
+                            return false;
+                        }
+                    },
+                    toContain: (expected) => {
+                        if (actual && actual.includes && actual.includes(expected)) {
+                            this.pass(`expected to contain ${JSON.stringify(expected)}`);
+                            return true;
+                        } else {
+                            this.fail(`expected to contain ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                            return false;
+                        }
+                    }
+                };
+            }
+
+            pass(message) {
+                this.passCount++;
+                this.results.push({ status: 'PASS', message });
+            }
+
+            fail(message) {
+                this.failCount++;
+                this.results.push({ status: 'FAIL', message });
+            }
+
+            describe(name, testFn) {
+                this.results.push({ status: 'DESCRIBE', message: `=== ${name} ===` });
+                testFn.call(this);
+            }
+
+            test(name, testFn) {
+                this.results.push({ status: 'TEST', message: `Testing: ${name}` });
+                try {
+                    testFn.call(this);
+                } catch (error) {
+                    this.fail(`Test threw error: ${error.message}`);
+                }
+            }
+
+            getResults() {
+                return {
+                    results: this.results,
+                    passCount: this.passCount,
+                    failCount: this.failCount,
+                    total: this.passCount + this.failCount
+                };
+            }
+
+            reset() {
+                this.results = [];
+                this.passCount = 0;
+                this.failCount = 0;
+            }
+        }
+
+        const testRunner = new TestRunner();
+
+        // ==========================================
+        // 単体テスト実装
+        // ==========================================
+        
+        function runUnitTests() {
+            testRunner.reset();
+            
+            // 1. normalizeInput() テスト
+            testRunner.describe('normalizeInput() 関数テスト', function() {
+                testRunner.test('基本的な正規化', function() {
+                    this.expect(normalizeInput("アーレンキー")).toBe("アーレンキー");
+                    this.expect(normalizeInput("あーれんきー")).toBe("アーレンキー");
+                    this.expect(normalizeInput("ALLEN KEY")).toBe("allenkey");
+                });
+
+                testRunner.test('特殊文字・記号の除去', function() {
+                    this.expect(normalizeInput("六角レンチ！？")).toBe("六角レンチ");
+                    this.expect(normalizeInput("ハンマー　（大）")).toBe("ハンマー大");
+                });
+
+                testRunner.test('長さ制限', function() {
+                    this.expect(normalizeInput("a".repeat(100))).toHaveLength(60);
+                });
+
+                testRunner.test('空文字・null処理', function() {
+                    this.expect(normalizeInput("")).toBe("");
+                    this.expect(normalizeInput(null)).toBe("");
+                    this.expect(normalizeInput(undefined)).toBe("");
+                });
+            });
+
+            // 2. hiraToKata() テスト
+            testRunner.describe('hiraToKata() 関数テスト', function() {
+                testRunner.test('ひらがな→カタカナ変換', function() {
+                    this.expect(hiraToKata("あいうえお")).toBe("アイウエオ");
+                    this.expect(hiraToKata("かなづち")).toBe("カナヅチ");
+                    this.expect(hiraToKata("mixed かな text")).toBe("mixed カナ text");
+                });
+
+                testRunner.test('カタカナはそのまま', function() {
+                    this.expect(hiraToKata("カタカナ")).toBe("カタカナ");
+                });
+            });
+
+            // 3. toBool() テスト
+            testRunner.describe('toBool() 関数テスト', function() {
+                testRunner.test('真偽値変換', function() {
+                    this.expect(toBool(true)).toBe(true);
+                    this.expect(toBool(false)).toBe(false);
+                    this.expect(toBool("TRUE")).toBe(true);
+                    this.expect(toBool("true")).toBe(true);
+                    this.expect(toBool("FALSE")).toBe(false);
+                    this.expect(toBool("false")).toBe(false);
+                    this.expect(toBool("YES")).toBe(true);
+                    this.expect(toBool("yes")).toBe(true);
+                    this.expect(toBool("1")).toBe(true);
+                    this.expect(toBool("0")).toBe(false);
+                    this.expect(toBool(1)).toBe(true);
+                    this.expect(toBool(0)).toBe(false);
+                    this.expect(toBool("")).toBe(false);
+                    this.expect(toBool(null)).toBe(false);
+                    this.expect(toBool(undefined)).toBe(false);
+                });
+            });
+
+            // 4. parseCsv() テスト
+            testRunner.describe('parseCsv() 関数テスト', function() {
+                testRunner.test('基本的なCSV解析', function() {
+                    const basicCsv = `category,synonyms,shelf,zone,hint,public
+六角レンチ,アーレンキー|ヘックスキー,58,左奥,案内文,TRUE`;
+                    const result = parseCsv(basicCsv);
+                    this.expect(result).toHaveLength(2);
+                    this.expect(result[0]).toEqual(["category", "synonyms", "shelf", "zone", "hint", "public"]);
+                    this.expect(result[1]).toEqual(["六角レンチ", "アーレンキー|ヘックスキー", "58", "左奥", "案内文", "TRUE"]);
+                });
+
+                testRunner.test('引用符付きCSV', function() {
+                    const quotedCsv = `"商品名","別名1|別名2","10","エリア","説明文","TRUE"`;
+                    const result = parseCsv(quotedCsv);
+                    this.expect(result[0]).toEqual(["商品名", "別名1|別名2", "10", "エリア", "説明文", "TRUE"]);
+                });
+            });
+
+            // 5. searchCategory() テスト
+            testRunner.describe('searchCategory() 関数テスト', function() {
+                const testData = [
+                    { category: "六角レンチ", synonyms: ["アーレンキー", "ヘックスキー"], shelf: 58, zone: "左奥", hint: "test", public: true },
+                    { category: "ハンマー", synonyms: ["かなづち", "金槌"], shelf: 57, zone: "左奥", hint: "test", public: true },
+                    { category: "ネジA", synonyms: ["木ネジ"], shelf: 45, zone: "中央", hint: "test", public: true },
+                    { category: "ネジB", synonyms: ["鉄ネジ"], shelf: 46, zone: "中央", hint: "test", public: true }
+                ];
+                const index = buildIndex(testData);
+
+                testRunner.test('完全一致検索', function() {
+                    const result = searchCategory("六角レンチ", index);
+                    this.expect(result).toHaveLength(1);
+                    this.expect(result[0].category).toBe("六角レンチ");
+                });
+
+                testRunner.test('同義語検索', function() {
+                    const result = searchCategory("アーレンキー", index);
+                    this.expect(result).toHaveLength(1);
+                    this.expect(result[0].category).toBe("六角レンチ");
+                });
+
+                testRunner.test('部分一致検索', function() {
+                    this.expect(searchCategory("ハンマ", index)).toHaveLength(1);
+                    this.expect(searchCategory("レンチ", index)).toHaveLength(1);
+                });
+
+                testRunner.test('複数ヒット', function() {
+                    this.expect(searchCategory("ネジ", index)).toHaveLength(2);
+                });
+
+                testRunner.test('未ヒット', function() {
+                    this.expect(searchCategory("存在しない商品", index)).toHaveLength(0);
+                });
+
+                testRunner.test('ひらがな検索', function() {
+                    const result = searchCategory("かなづち", index);
+                    this.expect(result).toHaveLength(1);
+                    this.expect(result[0].category).toBe("ハンマー");
+                });
+            });
+
+            // 6. formatTime() テスト
+            testRunner.describe('formatTime() 関数テスト', function() {
+                testRunner.test('時刻フォーマット', function() {
+                    const testDate = new Date('2024-03-15T14:30:45');
+                    this.expect(formatTime(testDate)).toBe("2024/03/15 14:30");
+                    
+                    const testDate2 = new Date('2024-12-01T09:05:10');
+                    this.expect(formatTime(testDate2)).toBe("2024/12/01 09:05");
+                });
+            });
+
+            displayTestResults('単体テスト', testRunner.getResults());
+        }
+
+        // ==========================================
+        // E2Eテスト実装（シミュレーション）
+        // ==========================================
+
+        function runE2ETests() {
+            testRunner.reset();
+
+            testRunner.describe('E2E テスト（シミュレーション）', function() {
+                testRunner.test('検索機能の統合テスト', function() {
+                    // テストデータの準備
+                    const testData = [
+                        { category: "六角レンチ", synonyms: ["アーレンキー", "ヘックスキー"], shelf: 58, zone: "左奥", hint: "入口から直進", public: true }
+                    ];
+                    const index = buildIndex(testData);
+
+                    // 正常検索
+                    const result1 = searchCategory("六角レンチ", index);
+                    this.expect(result1).toHaveLength(1);
+                    this.expect(result1[0].shelf).toBe(58);
+
+                    // 同義語検索
+                    const result2 = searchCategory("アーレンキー", index);
+                    this.expect(result2).toHaveLength(1);
+                    this.expect(result2[0].category).toBe("六角レンチ");
+                    
+                    // 未命中検索
+                    const result3 = searchCategory("存在しない", index);
+                    this.expect(result3).toHaveLength(0);
+                });
+
+                testRunner.test('データ処理の統合テスト', function() {
+                    // CSVデータの処理
+                    const csvData = `category,synonyms,shelf,zone,hint,public
+六角レンチ,アーレンキー|ヘックスキー,58,左奥,案内文,TRUE`;
+                    
+                    const parsed = parseCsv(csvData);
+                    const transformed = validateAndTransformData(parsed, false);
+                    this.expect(transformed).toHaveLength(1);
+                    this.expect(transformed[0].category).toBe("六角レンチ");
+                    this.expect(transformed[0].synonyms).toEqual(["アーレンキー", "ヘックスキー"]);
+                    this.expect(transformed[0].shelf).toBe(58);
+                    this.expect(transformed[0].public).toBe(true);
+                });
+
+                testRunner.test('正規化処理の統合テスト', function() {
+                    // 様々な入力の正規化
+                    this.expect(normalizeInput("　ハンマー！")).toBe("ハンマー");
+                    this.expect(normalizeInput("かなづち")).toBe("カナヅチ");
+                    this.expect(normalizeInput("Allen Key")).toBe("allenkey");
+                });
+
+                testRunner.test('エラーハンドリングテスト', function() {
+                    // 不正なCSVデータ
+                    const invalidCsv = `category,synonyms,shelf,zone,hint,public
+,synonym,58,zone,hint,TRUE
+商品,synonym,not_number,zone,hint,TRUE`;
+                    
+                    const parsed = parseCsv(invalidCsv);
+                    const transformed = validateAndTransformData(parsed, false);
+                    this.expect(transformed).toHaveLength(0); // 全て無効なので0件
+                });
+
+                testRunner.test('大量データ処理テスト', function() {
+                    // 100件のテストデータ生成
+                    const largeData = [];
+                    for (let i = 1; i <= 100; i++) {
+                        largeData.push({
+                            category: `商品${i}`,
+                            synonyms: [`別名${i}`],
+                            shelf: i,
+                            zone: `エリア${Math.floor(i/10)}`,
+                            hint: `商品${i}の案内`,
+                            public: true
+                        });
+                    }
+                    
+                    const startTime = performance.now();
+                    const index = buildIndex(largeData);
+                    const endTime = performance.now();
+                    
+                    this.expect(index).toHaveLength(100);
+                    // パフォーマンス: 100件のインデックス構築が100ms以内
+                    if (endTime - startTime < 100) {
+                        this.pass(`インデックス構築時間: ${(endTime - startTime).toFixed(2)}ms`);
+                    } else {
+                        this.fail(`インデックス構築が遅すぎます: ${(endTime - startTime).toFixed(2)}ms`);
+                    }
+                });
+
+                testRunner.test('曖昧検索テスト', function() {
+                    const candidates = [
+                        { category: "木ネジ", synonyms: ["木用ネジ"], shelf: 45, zone: "中央", hint: "", public: true },
+                        { category: "鉄ネジ", synonyms: ["金属ネジ"], shelf: 46, zone: "中央", hint: "", public: true }
+                    ];
+                    
+                    const examples = extractExamplesForAmbiguous(candidates, 3);
+                    this.expect(examples).toHaveLength(2);
+                    this.expect(examples).toContain("木ネジ");
+                    this.expect(examples).toContain("鉄ネジ");
+                });
+            });
+
+            displayTestResults('E2Eテスト', testRunner.getResults());
+        }
+
+        // ==========================================
+        // テスト実行・表示関数
+        // ==========================================
+
+        function runAllTests() {
+            runUnitTests();
+            setTimeout(() => runE2ETests(), 100);
+        }
+
+        function displayTestResults(testType, results) {
+            const container = document.getElementById('testResults');
+            
+            const header = document.createElement('div');
+            header.className = 'test-summary';
+            header.innerHTML = `
+                <strong>${testType} 実行結果</strong><br>
+                ✅ 成功: ${results.passCount} | ❌ 失敗: ${results.failCount} | 📊 合計: ${results.total}
+            `;
+            container.appendChild(header);
+
+            results.results.forEach(result => {
+                const div = document.createElement('div');
+                
+                if (result.status === 'DESCRIBE') {
+                    div.className = 'test-result';
+                    div.style.background = '#e9ecef';
+                    div.style.fontWeight = 'bold';
+                } else if (result.status === 'TEST') {
+                    div.className = 'test-result';
+                    div.style.background = '#f8f9fa';
+                    div.style.fontStyle = 'italic';
+                } else if (result.status === 'PASS') {
+                    div.className = 'test-result test-pass';
+                } else if (result.status === 'FAIL') {
+                    div.className = 'test-result test-fail';
+                }
+                
+                div.textContent = `${result.status}: ${result.message}`;
+                container.appendChild(div);
+            });
+
+            // スクロールを最下部に
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function clearResults() {
+            document.getElementById('testResults').innerHTML = 'テスト実行ボタンをクリックしてテストを開始してください。';
+        }
+    </script>
+</body>
+</html>
